@@ -1,0 +1,47 @@
+name: generate-evidence
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run harness
+        run: |
+          mkdir -p logs
+          python3 harness.py | tee logs/harness.log
+          grep -q 'HARNESS OK' logs/harness.log
+      - name: Clean-copy rerun
+        run: |
+          mkdir -p /tmp/clean-copy
+          cp harness.py /tmp/clean-copy/
+          (cd /tmp/clean-copy && python3 harness.py) > logs/clean-copy.log
+          cmp logs/harness.log logs/clean-copy.log
+          echo 'clean-copy byte-identical: OK' | tee logs/clean-copy-check.log
+      - name: Upstream pin
+        run: bash verify_upstream.sh | tee logs/upstream-pin.log
+      - name: Manifest
+        run: |
+          sha256sum README.md REPORT.md INDEX.md harness.py verify_upstream.sh ci-evidence.md .github/workflows/evidence.yml .github/workflows/verify.yml .github/workflows/tamper.yml logs/harness.log logs/clean-copy.log logs/clean-copy-check.log logs/upstream-pin.log > MANIFEST.sha256
+          cat MANIFEST.sha256
+      - name: Tamper detection check
+        run: |
+          mkdir -p /tmp/tamper-copy
+          cp -r README.md REPORT.md INDEX.md harness.py verify_upstream.sh ci-evidence.md .github logs MANIFEST.sha256 /tmp/tamper-copy/
+          echo '# tamper' >> /tmp/tamper-copy/harness.py
+          if (cd /tmp/tamper-copy && sha256sum -c MANIFEST.sha256) > logs/tamper.log 2>&1; then echo 'tamper NOT detected' >> logs/tamper.log; exit 1; fi
+          echo 'tamper detected: OK' >> logs/tamper.log
+          cat logs/tamper.log
+      - name: Final manifest including tamper log
+        run: |
+          sha256sum README.md REPORT.md INDEX.md harness.py verify_upstream.sh ci-evidence.md .github/workflows/evidence.yml .github/workflows/verify.yml .github/workflows/tamper.yml logs/harness.log logs/clean-copy.log logs/clean-copy-check.log logs/upstream-pin.log logs/tamper.log > MANIFEST.sha256
+          sha256sum -c MANIFEST.sha256
+      - name: Commit evidence
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add logs MANIFEST.sha256
+          git commit -m 'Add generated evidence logs and manifest'
+          git push
