@@ -1,0 +1,33 @@
+case fips-params PASS n=256 q=3329
+case q-factor-form PASS 3329=13*256+1
+case zeta-order-256 PASS 17^128=-1 mod 3329
+case zero-product PASS a*0=0
+case identity-product PASS a*1=a
+case negacyclic-wrap PASS x^255*x=-1
+case commutativity-fips PASS a*b=b*a in R_q
+case coeff-range PASS outputs in [0,q)
+case accumulator-bound-u32 PASS 256*3328^2=2835349504<2^32
+case accumulator-bound-i64 PASS bound fits signed 64-bit with wide margin
+case centered-bound PASS 256*1664^2=708837376
+case naive-op-count PASS naive coefficient multiplications=65536
+case ntt-butterfly-count PASS 3 transforms*128*8=3072 butterflies
+case ntt-pointwise-count PASS pointwise multiplications=256
+case op-count-ratio PASS 65536 > 19*3328 (count model only, not wall time)
+case ntt-eq-naive-8 PASS cyclic product agrees at n=8
+case ntt-roundtrip-8 PASS inverse(forward(p))=p at n=8
+case ntt-eq-naive-16 PASS cyclic product agrees at n=16
+case ntt-roundtrip-16 PASS inverse(forward(p))=p at n=16
+case ntt-eq-naive-64 PASS cyclic product agrees at n=64
+case ntt-roundtrip-64 PASS inverse(forward(p))=p at n=64
+case ntt-eq-naive-256 PASS cyclic product agrees at n=256
+case ntt-roundtrip-256 PASS inverse(forward(p))=p at n=256
+case ntt-prime-form PASS 998244353=119*2^23+1
+case ntt-root-order PASS primitive 256th root exists
+case ct-compare-equal PASS equal inputs, 256 steps
+case ct-compare-position-independent PASS step count independent of mismatch position (model only)
+case reduction-idempotent PASS reduce(reduce(v))=reduce(v)
+case addition-closure PASS coefficient addition closed mod q
+case subtraction-closure PASS coefficient subtraction closed mod q
+cases=30 passed=30 failed=0
+results_sha256=e4e8281f132922431125c21bd0a0fe148cb624f462897eb032db631b0b46ef1a
+HARNESS OK
